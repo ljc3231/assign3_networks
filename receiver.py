@@ -13,6 +13,8 @@ def make_ack(seq):
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind(("localhost", 10000))
 
+expected_seq = 0
+
 print("Receiver listening...\n")
 
 while True:
@@ -20,8 +22,13 @@ while True:
     pkt = parse_packet(data)
     seq = pkt["seq"]
     message = pkt["data"]
-    print(f"Received: seq={seq}, data='{message}'")
-    # send ACK back
-    ack = make_ack(seq)
+    if seq == expected_seq:
+        print(f"Received: seq={seq}, data='{message}'")
+        expected_seq += 1
+    else:
+        print(f"Out of order packet: expected seq={expected_seq}, got seq={seq}")
+
+    #ack last correct packet
+    ack = make_ack(expected_seq)
     sock.sendto(ack, addr)
-    print(f"Sent ACK for seq={seq}\n")
+    print(f"Sent ACK (next expected)={expected_seq}\n")
