@@ -16,7 +16,10 @@ def make_packet(seq, data, pkt_type="data"):
     }).encode()
 
 def parse_ack(bytes_data):
-    return json.loads(bytes_data.decode())
+    try:
+        return json.loads(bytes_data.decode())
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
 
 #READ
 with open("input.txt", "r") as f:
@@ -51,6 +54,9 @@ while base < TOTAL_PACKETS:
     try:
         data, _ = sock.recvfrom(2048)
         ack = parse_ack(data)
+        if ack is None:
+            print("Corrupted ACK received, ignoring")
+            continue
         ack_num = ack["ack"]
         print(f"Received ACK: {ack_num}")
         
@@ -64,7 +70,11 @@ while base < TOTAL_PACKETS:
         print("Timeout-> resending window")
         for seq in range(base, next_seq):
             sock.sendto(packets[seq], DEST)
-        
+
+    except ConnectionResetError:
+        print("Receiver has closed connection.")
+        break
+
     time.sleep(0.2)
 
 print("File sent successfully.")

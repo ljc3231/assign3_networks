@@ -91,3 +91,7 @@ while True:
 
     except socket.timeout:
         pass
+
+    except ConnectionResetError:
+        print("Sender or Receiver has closed connection.")
+        break
